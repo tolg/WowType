@@ -196,6 +196,7 @@ public struct WowtypeConfig: Equatable {
     }
 
     public var horizontal = true
+    public var verticalFirstNearCaret = false
     public var arrowKeys = ArrowKeys.candidates
     public var pageSize = 9
     public var pageKeysMinus = true
@@ -426,7 +427,7 @@ public struct WowtypeConfig: Equatable {
 
     /// 认识的键，顺序同模板（文件里没有、又不是默认值的键照这个顺序补在后面）。
     public static let keys = [
-        "CandidateLayout", "ArrowKeys", "PageSize", "CandidateFontSize", "CandidateGlass",
+        "CandidateLayout", "ArrowKeys", "PageSize", "CandidateFontSize", "CandidateGlass", "VerticalFirstNearCaret",
         "PageKeysMinusEqual", "PageKeysBracket", "PageKeysCommaPeriod", "PageKeysTab", "SelectKeys", "PickChar",
         "Association",
         "Fuzzy", "FuzzyZh", "FuzzyCh", "FuzzySh", "FuzzyNL", "FuzzyFH", "FuzzyRL",
@@ -449,6 +450,7 @@ public struct WowtypeConfig: Equatable {
     /// 开关类的键（True / False）
     private static let boolKeys: [String: WritableKeyPath<WowtypeConfig, Bool>] = [
         "CandidateGlass": \.candidateGlass,
+        "VerticalFirstNearCaret": \.verticalFirstNearCaret,
         "PageKeysMinusEqual": \.pageKeysMinus, "PageKeysBracket": \.pageKeysBracket,
         "PageKeysCommaPeriod": \.pageKeysComma, "PageKeysTab": \.pageKeysTab,
         "Fuzzy": \.fuzzy, "FuzzyZh": \.fuzzyZh, "FuzzyCh": \.fuzzyCh, "FuzzySh": \.fuzzySh,
@@ -723,6 +725,8 @@ public struct WowtypeConfig: Equatable {
         CandidateFontSize=\(d.candidateFontSize)
         # 候选框毛玻璃效果：True 用系统的透明模糊背景，透出背后的窗口；只有 macOS 有
         CandidateGlass=\(b(d.candidateGlass))
+        # 竖排候选框在光标上方时，让首选靠近光标
+        VerticalFirstNearCaret=\(b(d.verticalFirstNearCaret))
         # 翻页键（PgUp PgDn 一直能用）
         PageKeysMinusEqual=\(b(d.pageKeysMinus))
         PageKeysBracket=\(b(d.pageKeysBracket))
