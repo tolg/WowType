@@ -25,7 +25,7 @@ jobs:
 
   mac:
     if: github.repository == 'tolg/WowType'
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     outputs:
       version: ${{ steps.version.outputs.version }}
