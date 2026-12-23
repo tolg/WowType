@@ -25,7 +25,7 @@ jobs:
 
   mac:
     if: github.repository == 'tolg/WowType'
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 45
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -55,7 +55,8 @@ jobs:
           macos/build.sh dist/data dist/macos
           app=dist/macos/WowType.app
           bin=$app/Contents/MacOS/WowType
-          lipo "$bin" -verify_arch arm64 x86_64
+          lipo "$bin" -verify_arch arm64
+          lipo "$bin" -verify_arch x86_64
           codesign --verify --strict "$app"
           test "$("$bin" --version)" = "$(macos/tolg-version.sh)"
           WOWTYPE_DATA_DIR="$RUNNER_TEMP/selftest" "$bin" --selftest
