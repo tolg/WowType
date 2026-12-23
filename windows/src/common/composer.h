@@ -138,7 +138,7 @@ public:
     void setTranslator(WowtypeTranslator *translator);
 
     /// 处理一次按下；返回 true 表示吃掉了这个键（不交给应用）。
-    bool handle(const KeyInput &key);
+    bool handle(const KeyInput &key, bool reversedColumn = false);
     /// Shift 的按下 / 松开。这一下切了模式时返回 true。right 是右 Shift。nowMs 是单调时钟（和 clock 同一个）。
     /// 单按松开就切，打到一半也一样（#399）；很快又按一下就切回去（双击 Shift 不切换，#253）。
     /// 开着单次互译（TranslateOneShot）、打到一半时先不切（双击要把拼音带进「译」）：会话叫 onTranslatePoll 排定时器，

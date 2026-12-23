@@ -38,6 +38,7 @@ public:
     void show(const CandidatePage &page, const RECT &anchor, int fontSize, const std::string &accentName, HWND owner = nullptr);
     void hide();
     bool visible() const { return hwnd_ && IsWindowVisible(hwnd_); }
+    bool reversedColumn() const { return reversedColumn_ && visible(); }
 
     void setTimer(UINT_PTR id, UINT ms);
     void killTimer(UINT_PTR id);
@@ -88,6 +89,7 @@ private:
     D2D1_RECT_F prevArrow_{};
     D2D1_RECT_F nextArrow_{};
     bool hasArrows_ = false;
+    bool reversedColumn_ = false;
     float width_ = 0;
     float height_ = 0;
     float lineHeight_ = 0;
