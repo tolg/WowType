@@ -767,7 +767,7 @@ fn collect_after(
         if at != mid {
             continue;
         }
-        let mut keys = vec![SyllableQuery::Full { id: second.id, erhua: false }];
+        let mut keys = vec![SyllableQuery::Full { id: second.id, erhua: false, aux: crate::aux::AuxFilter::NONE }];
         record(lexicon, mid, edge.end, &keys, 0, 0, 0, &mut found, &config, false, walk);
         if keys.len() < max_syllables && lexicon.has_longer(&keys) {
             collect_dfs(
@@ -928,7 +928,7 @@ fn collect_dfs(
         let before = keys.len();
         // 拆开的跨音节按反：词停在交界上，只用前一个音节（见 Link）。不往下接：交界后面只能是同一条边的后一个音节
         if let (true, EdgeKind::Pair { first, mid, .. }) = (walk.halves, edge.kind) {
-            keys.push(SyllableQuery::Full { id: first.id, erhua: false });
+            keys.push(SyllableQuery::Full { id: first.id, erhua: false, aux: crate::aux::AuxFilter::NONE });
             if keys.len() <= max_syllables {
                 let half = Walk { halves: false, link: Link::Half(edge.start as u32) };
                 record(lexicon, start, mid, keys, edge_typos, edge_swaps, 0, out, config, rare, half);

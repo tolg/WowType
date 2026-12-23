@@ -135,7 +135,7 @@ impl Readings {
         each_combo(&lens, |at| {
             let ids: Vec<SyllableId> = at.iter().zip(&options).map(|(&i, o)| o[i].id).collect();
             let query: Vec<SyllableQuery> =
-                ids.iter().map(|&id| SyllableQuery::Full { id, erhua: false }).collect();
+                ids.iter().map(|&id| SyllableQuery::Full { id, erhua: false, aux: crate::aux::AuxFilter::NONE }).collect();
             let mut freq = 0.0f64;
             self.lexicon.visit(&query, false, &mut |w, f| {
                 if w == whole {
@@ -232,7 +232,7 @@ impl Readings {
                 } else {
                     readings
                         .iter()
-                        .map(|r| SyllableQuery::Full { id: r.id, erhua: false })
+                        .map(|r| SyllableQuery::Full { id: r.id, erhua: false, aux: crate::aux::AuxFilter::NONE })
                         .collect()
                 }
             })
@@ -325,7 +325,7 @@ fn query_of(typed: &str) -> Option<SyllableQuery> {
         };
         return Some(SyllableQuery::Jianpin { letter });
     }
-    syllable::id_of(typed).map(|id| SyllableQuery::Full { id, erhua: false })
+    syllable::id_of(typed).map(|id| SyllableQuery::Full { id, erhua: false, aux: crate::aux::AuxFilter::NONE })
 }
 
 /// 打的音节 `typed`（可以只有声母）是不是读音 `reading`；`fuzzy` 时模糊音对得上的也算。

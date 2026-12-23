@@ -196,6 +196,7 @@ final class AppState: NSObject {
         panelCreated = true
         let panel = CandidatePanel()
         panel.fontSize = CGFloat(config.candidateFontSize)
+        panel.accent = config.accent
         panel.glass = config.candidateGlass
         return panel
     }()
