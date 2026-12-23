@@ -1102,7 +1102,8 @@ void TextService::updateWindow(TfEditCookie ec, ITfContext *context) {
             anchor_ = RECT{rect.left, rect.top, rect.left, rect.top};
         }
     }
-    window_->show(*page_, anchor_, EngineHost::instance().config().candidateFontSize(), candidateOwner_);
+    window_->show(*page_, anchor_, EngineHost::instance().config().candidateFontSize(),
+                  EngineHost::instance().config().value("SettingsAccent"), candidateOwner_);
 }
 
 // ---------------------------------------------------------------- 组字被打断、换输入框
@@ -1198,7 +1199,11 @@ STDMETHODIMP TextService::OnSetThreadFocus() {
         noteWindow(topLevelWindow(focus.Get()), true);
     }
     if (window_ && page_ && composer_ && composer_->hasPendingText()) {
-        window_->show(*page_, anchor_, EngineHost::instance().config().candidateFontSize(), candidateOwner_);
+        // 设置窗口可能刚保存了外观。读回配置再重画已有候选，保留正在进行的组字。
+        auto &host = EngineHost::instance();
+        host.checkForChanges();
+        const auto &config = host.config();
+        window_->show(*page_, anchor_, config.candidateFontSize(), config.value("SettingsAccent"), candidateOwner_);
     }
     return S_OK;
 }
