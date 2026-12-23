@@ -927,8 +927,8 @@ fn collect_dfs(
         }
         let before = keys.len();
         // 拆开的跨音节按反：词停在交界上，只用前一个音节（见 Link）。不往下接：交界后面只能是同一条边的后一个音节
-        if let (true, EdgeKind::Pair { first, mid, .. }) = (walk.halves, edge.kind) {
-            keys.push(SyllableQuery::Full { id: first.id, erhua: false, aux: crate::aux::AuxFilter::NONE });
+        if let (true, EdgeKind::Pair { mid, .. }) = (walk.halves, edge.kind) {
+            keys.push(edge.query());
             if keys.len() <= max_syllables {
                 let half = Walk { halves: false, link: Link::Half(edge.start as u32) };
                 record(lexicon, start, mid, keys, edge_typos, edge_swaps, 0, out, config, rare, half);

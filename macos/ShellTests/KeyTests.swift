@@ -514,6 +514,18 @@ private func autoPairTests() {
 
 /// 候选框排的格子都在框里；CandidateView 真画出来（浅色、深色），高亮的绿色在格子上。
 private func panelDrawingTests() {
+    let blue = WowtypeConfig.accentPresets.first { $0.value == "Blue" }!
+    for name in [NSAppearance.Name.aqua, .darkAqua] {
+        let appearance = NSAppearance(named: name)!
+        let solid = CandidateTheme.matching(appearance, accent: blue)
+        let glass = CandidateTheme.matching(appearance, accent: blue, glass: true)
+        let green = CandidateTheme.matching(appearance, accent: WowtypeConfig.accentPresets[0], glass: true)
+        check(glass.background.alphaComponent == 0 && solid.background.alphaComponent == 1,
+              "切换毛玻璃只在开启时透出背景")
+        check(glass.highlight == solid.highlight && glass.highlight != green.highlight,
+              "毛玻璃保留自选强调色")
+    }
+
     let cases: [(String, [String: String], String)] = [
         ("横排", [:], "shi"), ("竖排", ["CandidateLayout": "Vertical"], "shi"),
         ("五笔编码提示", ["InputScheme": "Wubi86", "WubiHint": "True"], "g"),

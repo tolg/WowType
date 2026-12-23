@@ -687,7 +687,7 @@ fn read_allow(path: &str) -> HashMap<(String, String, String), String> {
 
 /// 一个完整音节的查询。
 fn full(id: syllable::SyllableId) -> SyllableQuery {
-    SyllableQuery::Full { id, erhua: false }
+    SyllableQuery::Full { id, erhua: false, aux: Default::default() }
 }
 
 /// 第一个候选不是「平时不这么读」的字，见文件开头的 rare-reading-first。`engine` 已经设好上文和模型。

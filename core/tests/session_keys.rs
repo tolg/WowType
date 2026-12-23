@@ -318,6 +318,7 @@ ba\t吧\t9000
 ba\t八\t8000
 ba\t把\t7000
 ri qi\t日期\t9000
+nong li\t农历\t9000
 shi jian\t时间\t9000
 xing qi\t星期\t9000
 shi\t是\t9000
