@@ -3,14 +3,8 @@
 import AppKit
 import Carbon
 
-// 毛玻璃背景和候选视图是同一个容器里的兄弟视图。
 private var candidateView: CandidateView? {
-    for window in NSApp.windows {
-        if let view = window.contentView?.subviews.first(where: { $0 is CandidateView }) as? CandidateView {
-            return view
-        }
-    }
-    return nil
+    NSApp.windows.compactMap { $0.contentView as? CandidateView }.first
 }
 
 func runKeyTests() {
@@ -537,12 +531,9 @@ private func panelDrawingTests() {
     for name in [NSAppearance.Name.aqua, .darkAqua] {
         let appearance = NSAppearance(named: name)!
         let solid = CandidateTheme.matching(appearance, accent: blue)
-        let glass = CandidateTheme.matching(appearance, accent: blue, glass: true)
-        let green = CandidateTheme.matching(appearance, accent: WowtypeConfig.accentPresets[0], glass: true)
-        check(glass.background.alphaComponent == 0 && solid.background.alphaComponent == 1,
-              "切换毛玻璃只在开启时透出背景")
-        check(glass.highlight == solid.highlight && glass.highlight != green.highlight,
-              "毛玻璃保留自选强调色")
+        let green = CandidateTheme.matching(appearance, accent: WowtypeConfig.accentPresets[0])
+        check(solid.background.alphaComponent == 1, "候选框使用不透明背景")
+        check(solid.highlight != green.highlight, "候选框高亮跟随强调色")
     }
 
     let cases: [(String, [String: String], String)] = [

@@ -197,7 +197,6 @@ final class AppState: NSObject {
         let panel = CandidatePanel()
         panel.fontSize = CGFloat(config.candidateFontSize)
         panel.accent = config.accent
-        panel.glass = config.candidateGlass
         return panel
     }()
 
@@ -432,13 +431,12 @@ final class AppState: NSObject {
         translator?.configure(WowtypeConfig(), keyFile: "", defaultLocalModel: "")
     }
 
-    /// 候选框的设置（字号、毛玻璃和强调色）。
+    /// 候选框的设置（字号和强调色）。
     private func applyPanelSettings() {
         // 候选框是第一次要画时才建的，自检时不要建窗口
         guard panelCreated else { return }
         candidatePanel.fontSize = CGFloat(config.candidateFontSize)
         candidatePanel.accent = config.accent
-        candidatePanel.glass = config.candidateGlass
     }
 
     /// 设置里管引擎的部分 + 自定义词。

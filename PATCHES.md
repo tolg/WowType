@@ -6,12 +6,11 @@
 | --- | --- | --- | --- | --- |
 | [#456](https://github.com/Gloridust/WowType/pull/456) | JinyangWang27 | 21b9486 | b321906 | 开启日期时间候选，全拼输入 nongli，确认「农历」后出现当天的三种写法 |
 | [#349](https://github.com/Gloridust/WowType/pull/349) | OrekiDawson | ff657ea | a3ac0ee | 设置里换成蓝色，重启后首次唤出候选窗，检查高亮 |
-| [#470](https://github.com/Gloridust/WowType/pull/470) | shawn1905 | a76579e | 502c631 | macOS 开关毛玻璃候选框（默认关），在深浅外观中确认强调色不变 |
-| [#383](https://github.com/Gloridust/WowType/pull/383) | tolg | 0ca0cda | 9a77a17 | 竖排模式在屏幕底部打字，首选贴近光标，方向键和点击位置一致 |
-| [#384](https://github.com/Gloridust/WowType/pull/384) | tolg | 8f6c706 | 7a1cb0a | 方向键浏览后回车确认，未浏览时回车仍提交原始输入 |
+| [#383](https://github.com/Gloridust/WowType/pull/383) | tolg | d697d93 | b354d3c | 竖排在屏幕底部默认从上往下，开启“首选候选词靠近光标”后从下往上，方向键和点击位置一致 |
+| [#384](https://github.com/Gloridust/WowType/pull/384) | tolg | 93d7f33 | e95fd80 | 方向键浏览后回车确认，未浏览时回车仍提交原始输入 |
 | [#472](https://github.com/Gloridust/WowType/pull/472) | lovelock | 7032716 | 97d3a4b | 小鹤双拼开启辅助码（默认开），测试 nirx 和 ni'rx 选「你」，再关掉检查普通双拼 |
 
-六项均为独立合并，保留原作者和历史。表中记录的是本次引入的版本，后续 PR 更新不会自动跟随。辅码表及模块文件用 auxiliary 命名，避开 Windows 保留设备名 AUX。数据来源与许可见 [DATA.md](docs/DATA.md)。农历依赖将核心声明的最低 Rust 版本提高至 1.85。
+五项均为独立合并，保留原作者和历史。表中记录的是本次引入的版本，后续 PR 更新不会自动跟随。辅码表及模块文件用 auxiliary 命名，避开 Windows 保留设备名 AUX。数据来源与许可见 [DATA.md](docs/DATA.md)。农历依赖将核心声明的最低 Rust 版本提高至 1.85。
 
 ## 分支与升级
 
