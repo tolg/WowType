@@ -1,23 +1,35 @@
 // 检查更新的规矩（macOS）：发布页的 tag 怎么变成版本号、macOS 安装包叫什么、什么时候算有新版、多久查一次。
 // 包名和 install.sh 的 macOS 分支一样（WowType-<版本>-macos.pkg，arm64 + x86_64 通用），版本号的写法也照它认；
-// 比版本用 LexiconPack.compareVersions（按数字段逐段比，和 Linux 设置的 parse_version 一样）。
+// 个人版先比较官方基线，再比较修订号，同一修订的正式版高于开发版。
 // 下载、校验、交给系统的 installer 在 App 层（UpdateInstaller），这里不依赖 Foundation，测试在 Linux 上也能跑。
 
 public enum AppUpdate {
     /// 发布页（出错时给用户的链接）
-    public static let releasesPage = "https://github.com/Gloridust/WowType/releases"
+    public static let releasesPage = "https://github.com/tolg/WowType/releases"
     /// 输入法进程最多隔这么久查一次（秒）：一天
     public static let checkInterval: Int64 = 24 * 3600
 
-    /// tag（v0.4.1 或 0.4.1）里的版本号；不像版本号的（空的、带 / 空格的）是 nil。和 install.sh 一样：
-    /// 字母或数字开头，后面只有字母、数字和 . _ + ~ ^ -
+    // 只接受本 Fork 的 X.Y.Z-tolg.R[.dev.N]。正式版排序使用 99，和打包脚本相同。
+    private static func order(_ value: String) -> [Int]? {
+        let parts = value.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return nil }
+        let base = parts[0].split(separator: ".", omittingEmptySubsequences: false)
+        let suffix = parts[1].split(separator: ".", omittingEmptySubsequences: false)
+        guard base.count == 3, suffix.count == 2 || suffix.count == 4, suffix[0] == "tolg" else { return nil }
+        func number(_ s: Substring) -> Int? {
+            guard let n = Int(s), n >= 0, String(n) == s else { return nil }
+            return n
+        }
+        let upstream = base.compactMap(number)
+        guard upstream.count == 3, let revision = number(suffix[1]), (1...99).contains(revision) else { return nil }
+        if suffix.count == 2 { return upstream + [revision, 99] }
+        guard suffix[2] == "dev", let build = number(suffix[3]), (1...98).contains(build) else { return nil }
+        return upstream + [revision, build]
+    }
+
     public static func version(tag: String) -> String? {
-        var v = Substring(tag)
-        if v.hasPrefix("v") { v = v.dropFirst() }
-        guard let first = v.unicodeScalars.first, isAlnum(first),
-              v.unicodeScalars.allSatisfy({ isAlnum($0) || "._+~^-".unicodeScalars.contains($0) })
-        else { return nil }
-        return String(v)
+        let value = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+        return order(value) == nil ? nil : value
     }
 
     /// 发布页上的 macOS 安装包
@@ -25,11 +37,7 @@ public enum AppUpdate {
         "WowType-\(version)-macos.pkg"
     }
 
-    /// 正式版的版本号（数字开头，0.4.0 这样）；开发时编出来的是 dev
-    public static func isRelease(_ version: String) -> Bool {
-        guard let first = version.unicodeScalars.first else { return false }
-        return ("0"..."9").contains(first)
-    }
+    public static func isRelease(_ version: String) -> Bool { order(version) != nil }
 
     /// GitHub 发布列表里的一项（Beta 计划挑版本用）
     public struct Listed: Equatable {
@@ -53,7 +61,7 @@ public enum AppUpdate {
                 best = i
                 continue
             }
-            let c = LexiconPack.compareVersions(r.tag, releases[b].tag)
+            let c = compare(r.tag, releases[b].tag)
             if c > 0 || (c == 0 && releases[b].prerelease && !r.prerelease) {
                 best = i
             }
@@ -67,14 +75,14 @@ public enum AppUpdate {
     /// 用完了回 403。所以检查更新先走网页：releases/latest 跳到最新正式版的 tag 页，releases.atom 列着最近的发布，
     /// 发布页的 SHA256SUMS 列着这一版的全部文件，RELEASE-NOTES.md 是更新说明。这些都不算接口次数。
     /// 和 Linux 的 fetch_latest_web 一样
-    public static let repoPage = "https://github.com/Gloridust/WowType"
+    public static let repoPage = "https://github.com/tolg/WowType"
     public static let latestPage = repoPage + "/releases/latest"
     public static let atomFeed = repoPage + "/releases.atom"
     /// 发布任务把「这一版要注意」那一节单独传成这个文件（0.7.1 起），取更新说明也不用接口
     public static let notesFile = "RELEASE-NOTES.md"
     /// 更早的版本没有那个文件：有新版时才问一次接口要说明
     public static func tagAPI(_ tag: String) -> String {
-        "https://api.github.com/repos/Gloridust/WowType/releases/tags/\(tag)"
+        "https://api.github.com/repos/tolg/WowType/releases/tags/\(tag)"
     }
 
     public static func downloadURL(tag: String, file: String) -> String {
@@ -96,7 +104,7 @@ public enum AppUpdate {
     /// 版本号大的在前，一样大时正式版在前。atom 里也有只推了 tag、还没发出来的版本，调用方遇到 404 往下试
     public static func webCandidates(latest: String?, feed: String?) -> [String] {
         var tags: [String] = []
-        if let latest, isAppTag(latest) { tags.append(latest) }
+        if let latest, isAppTag(latest), !latest.contains(".dev.") { tags.append(latest) }
         if let feed {
             var rest = feed[...]
             while let range = rest.range(of: "/releases/tag/") {
@@ -106,7 +114,7 @@ public enum AppUpdate {
             }
         }
         return tags.sorted { a, b in
-            let c = LexiconPack.compareVersions(a, b)
+            let c = compare(a, b)
             return c != 0 ? c > 0 : a == latest
         }
     }
@@ -125,17 +133,19 @@ public enum AppUpdate {
         }
     }
 
-    /// v0.5.0 这样的 tag（v 加数字和点）
     static func isAppTag(_ tag: String) -> Bool {
-        guard tag.hasPrefix("v") || tag.hasPrefix("V") else { return false }
-        let rest = tag.unicodeScalars.dropFirst()
-        guard let first = rest.first, ("0"..."9").contains(first), rest.last != "." else { return false }
-        return rest.allSatisfy { ("0"..."9").contains($0) || $0 == "." }
+        tag.hasPrefix("v") && version(tag: tag) != nil
     }
 
-    /// latest 比现在装的 current 新。current 不是正式版（dev）时不算：开发版不提示更新（和 Linux 一样）
+    private static func compare(_ a: String, _ b: String) -> Int {
+        guard let av = version(tag: a), let bv = version(tag: b),
+              let left = order(av), let right = order(bv) else { return 0 }
+        if left == right { return 0 }
+        return left.lexicographicallyPrecedes(right) ? -1 : 1
+    }
+
     public static func isNewer(_ latest: String, than current: String) -> Bool {
-        isRelease(current) && isRelease(latest) && LexiconPack.compareVersions(latest, current) > 0
+        compare(latest, current) > 0
     }
 
     /// 数据目录里 update-state 记的：上次查成功的时间（Unix 秒）、那时发布页上最新的 tag。
@@ -245,9 +255,5 @@ public enum AppUpdate {
         }
         let text = out.joined(separator: "\n")
         return text.count > 6000 ? String(text.prefix(6000)) + "…" : text
-    }
-
-    private static func isAlnum(_ s: Unicode.Scalar) -> Bool {
-        ("0"..."9").contains(s) || ("a"..."z").contains(s) || ("A"..."Z").contains(s)
     }
 }

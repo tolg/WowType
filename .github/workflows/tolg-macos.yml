@@ -1,0 +1,109 @@
+name: tolg macOS
+on:
+  push:
+    branches: [personal-dev, personal]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'tolg/WowType'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libx11-dev libxkbcommon-dev
+          rustup update stable
+          rustup default stable
+      - run: cargo test --locked -p wowtype-core --no-fail-fast
+      - run: python3 scripts/test-config-contract.py
+
+  mac:
+    if: github.repository == 'tolg/WowType'
+    runs-on: macos-15
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        run: echo "version=$(macos/tolg-version.sh)" >> "$GITHUB_OUTPUT"
+      - name: Build dictionaries and verify models
+        run: |
+          git init -q "$RUNNER_TEMP/rime"
+          git -C "$RUNNER_TEMP/rime" fetch -q --depth 1 https://github.com/iDvel/rime-ice.git 88bf44d41b4f33ed2578b896e9d9606b572f7592
+          git -C "$RUNNER_TEMP/rime" checkout -q FETCH_HEAD
+          scripts/make-data.sh "$RUNNER_TEMP/rime" dist/data
+          scripts/make-wubi.sh "" dist/data
+          test -s dist/data/nnlm.bin
+          test -s dist/data/words.lm
+      - name: Test macOS input and settings
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          macos/test.sh dist/data/lexicon.tsv dist/data/english.txt
+      - name: Build and verify universal package
+        run: |
+          macos/build.sh dist/data dist/macos
+          app=dist/macos/WowType.app
+          bin=$app/Contents/MacOS/WowType
+          lipo "$bin" -verify_arch arm64 x86_64
+          codesign --verify --strict "$app"
+          test "$("$bin" --version)" = "$(macos/tolg-version.sh)"
+          WOWTYPE_DATA_DIR="$RUNNER_TEMP/selftest" "$bin" --selftest
+          mkdir dist/release
+          cp dist/macos/*.pkg dist/macos/*.zip dist/release/
+          cp macos/tolg-notes.md dist/release/RELEASE-NOTES.md
+          cd dist/release
+          shasum -a 256 *.pkg *.zip RELEASE-NOTES.md > SHA256SUMS
+          shasum -a 256 -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tolg-macos
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [verify, mac]
+    if: github.event.head_commit.message == format('release(tolg) v{0}', needs.mac.outputs.version)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tolg-macos
+          path: release
+      - name: Publish only the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.mac.outputs.version }}
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS
+          test -s "WowType-$VERSION-macos.pkg"
+          test -s "WowType-$VERSION-macos.zip"
+          if [[ "$VERSION" == *.dev.* ]]; then
+            test "$GITHUB_REF_NAME" = personal-dev
+            flags=(--prerelease --latest=false)
+          else
+            test "$GITHUB_REF_NAME" = personal
+            flags=(--latest)
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "Tag already exists, refusing to reuse it"
+            exit 1
+          fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "WowType $VERSION · macOS" --notes-file RELEASE-NOTES.md \
+            "${flags[@]}" *.pkg *.zip SHA256SUMS RELEASE-NOTES.md

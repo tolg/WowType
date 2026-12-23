@@ -693,16 +693,18 @@ final class AppState: NSObject {
         guard AppUpdate.due(state, now: Int64(Date().timeIntervalSince1970)) else { return }
         updateChecking = true
         let beta = config.betaUpdates
+        let usesWanxiang = (config.lexicon as NSString).expandingTildeInPath == LexiconPackInstaller.lexicon(in: dir)
         DispatchQueue.global(qos: .utility).async {
             let release = try? UpdateInstaller.fetchLatest(supportDir: dir, beta: beta)
+            let lexicon = usesWanxiang ? try? LexiconPackInstaller.fetchLatest() : nil
             DispatchQueue.main.async {
                 self.updateChecking = false
+                if let lexicon { self.autoUpdateLexicon(lexicon) }
                 guard let release else { return }
                 self.noteLatest(release.tag)
                 if let version = self.availableUpdate {
                     NSLog("WowType: 有新版本 %@（现在 %@）", version, appVersion)
                 }
-                self.autoUpdateLexicon(release)
             }
         }
     }
@@ -747,6 +749,7 @@ final class AppState: NSObject {
     }
 
     private func noteLatest(_ tag: String) {
+        if !config.betaUpdates && tag.contains(".dev.") { availableUpdate = nil; return }
         availableUpdate = AppUpdate.version(tag: tag).flatMap { AppUpdate.isNewer($0, than: appVersion) ? $0 : nil }
     }
 

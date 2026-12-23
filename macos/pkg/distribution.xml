@@ -16,5 +16,5 @@
     <choice id="wowtype" title="WowType" visible="false">
         <pkg-ref id="io.github.gloridust.inputmethod.WowType.pkg"/>
     </choice>
-    <pkg-ref id="io.github.gloridust.inputmethod.WowType.pkg" version="@VERSION@" onConclusion="none">WowType-component.pkg</pkg-ref>
+    <pkg-ref id="io.github.gloridust.inputmethod.WowType.pkg" version="@BUILD@" onConclusion="none">WowType-component.pkg</pkg-ref>
 </installer-gui-script>

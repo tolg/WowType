@@ -30,6 +30,9 @@
 set -euo pipefail
 
 REPO=${WOWTYPE_REPO:-Gloridust/WowType}
+if [[ "$(uname -s)" == Darwin && -z "${WOWTYPE_REPO:-}" ]]; then
+  REPO=tolg/WowType
+fi
 MIRROR=${WOWTYPE_GITHUB_MIRROR:-}
 
 say() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }

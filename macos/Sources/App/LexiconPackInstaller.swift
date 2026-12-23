@@ -10,7 +10,7 @@ import Foundation
 enum LexiconPackInstaller {
     static let releaseAPI = URL(string: "https://api.github.com/repos/Gloridust/WowType/releases/latest")!
     /// Beta 计划：最近的几十个发布（含预发布）
-    static let releasesAPI = URL(string: "https://api.github.com/repos/Gloridust/WowType/releases?per_page=30")!
+    static let releasesAPI = URL(string: "https://api.github.com/repos/tolg/WowType/releases?per_page=100")!
 
     struct Release {
         let tag: String
@@ -37,27 +37,8 @@ enum LexiconPackInstaller {
 
     // MARK: 下载
 
-    /// 最新正式版。先走网页（fromWeb，不算接口次数）；网页那条路走不通时再问接口
+    /// 词库仍由上游维护，个人版的安装包发布不包含独立万象包。
     static func fetchLatest() throws -> Release {
-        do {
-            return try fromWeb(beta: false)
-        } catch let webError {
-            guard let release = try? fetchLatestAPI() else { throw webError }
-            return release
-        }
-    }
-
-    /// Beta 计划：最近的发布里版本号最大的（预发布也算）。先走网页，走不通再问接口
-    static func fetchNewest() throws -> Release {
-        do {
-            return try fromWeb(beta: true)
-        } catch let webError {
-            guard let release = try? fetchNewestAPI() else { throw webError }
-            return release
-        }
-    }
-
-    static func fetchLatestAPI() throws -> Release {
         let data = try get(releaseAPI, timeout: 20)
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw PackError("发布页的内容看不懂")
@@ -65,25 +46,40 @@ enum LexiconPackInstaller {
         return release(json)
     }
 
-    /// 接口的发布列表里版本号最大的（见 AppUpdate.pickNewest）；一个都挑不出来时退回最新正式版
-    static func fetchNewestAPI() throws -> Release {
+    /// 应用版本只从个人 Fork 选，不能回退到官方安装包。
+    static func fetchApp(beta: Bool) throws -> Release {
+        do {
+            return try fromWeb(beta: beta)
+        } catch {
+            return try fetchAppAPI(beta: beta)
+        }
+    }
+
+    private static func fetchAppAPI(beta: Bool) throws -> Release {
         let data = try get(releasesAPI, timeout: 20)
         guard let list = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
             throw PackError("发布页的内容看不懂")
         }
-        let listed = list.map {
+        let eligible = list.filter { item in
+            guard let tag = item["tag_name"] as? String, AppUpdate.isAppTag(tag),
+                  let version = AppUpdate.version(tag: tag) else { return false }
+            if !beta && (tag.contains(".dev.") || item["prerelease"] as? Bool == true) { return false }
+            let assets = release(item).assets
+            return assets[AppUpdate.packageName(version: version)] != nil && assets[LexiconPack.checksumFile] != nil
+        }
+        let listed = eligible.map {
             AppUpdate.Listed(tag: $0["tag_name"] as? String ?? "", prerelease: $0["prerelease"] as? Bool ?? false,
                              draft: $0["draft"] as? Bool ?? false)
         }
-        guard let i = AppUpdate.pickNewest(listed) else { return try fetchLatestAPI() }
-        return release(list[i])
+        guard let i = AppUpdate.pickNewest(listed) else { throw UpdateInstaller.NoRelease() }
+        return release(eligible[i])
     }
 
     /// 不走接口拼出 Release（见 AppUpdate.webCandidates）：文件列表从这一版的 SHA256SUMS 读，下载地址按发布页的规则拼。
     /// releases.atom 里只推了 tag、还没发出来的版本没有 SHA256SUMS（404），跳过。
     /// 更新说明只在比现在装的新时才取（只有那时显示），见 notes(tag:)
     static func fromWeb(beta: Bool) throws -> Release {
-        let (_, final) = try fetch(URL(string: AppUpdate.latestPage)!, timeout: 20)
+        let final = (try? fetch(URL(string: AppUpdate.latestPage)!, timeout: 20))?.url
         let latest = final.flatMap { AppUpdate.tag(fromLatestURL: $0.absoluteString) }
         let feed = beta ? String(decoding: try get(URL(string: AppUpdate.atomFeed)!, timeout: 20), as: UTF8.self) : nil
         for tag in AppUpdate.webCandidates(latest: latest, feed: feed) {
@@ -98,6 +94,8 @@ enum LexiconPackInstaller {
             for name in AppUpdate.assetNames(sums: String(decoding: sums, as: UTF8.self)) {
                 if let url = URL(string: AppUpdate.downloadURL(tag: tag, file: name)) { assets[name] = url }
             }
+            guard let version = AppUpdate.version(tag: tag),
+                  assets[AppUpdate.packageName(version: version)] != nil else { continue }
             let newer = AppUpdate.version(tag: tag).map { AppUpdate.isNewer($0, than: appVersion) } ?? false
             return Release(tag: tag, assets: assets, prerelease: tag != latest, notes: newer ? notes(tag: tag) : "")
         }

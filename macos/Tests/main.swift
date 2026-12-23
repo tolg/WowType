@@ -2490,49 +2490,62 @@ do {
 // MARK: 检查更新（AppUpdate）
 
 do {
-    check(AppUpdate.version(tag: "v0.4.1") == "0.4.1" && AppUpdate.version(tag: "0.4.1") == "0.4.1", "tag 去掉 v")
+    check(AppUpdate.version(tag: "v0.4.1-tolg.1") == "0.4.1-tolg.1" && AppUpdate.version(tag: "0.4.1-tolg.1") == "0.4.1-tolg.1", "tag 去掉 v")
     check(AppUpdate.version(tag: "") == nil && AppUpdate.version(tag: "v") == nil && AppUpdate.version(tag: "v1/../x") == nil
           && AppUpdate.version(tag: "v1 2") == nil && AppUpdate.version(tag: "-1") == nil, "不像版本号的 tag 不认")
-    check(AppUpdate.packageName(version: "0.4.1") == "WowType-0.4.1-macos.pkg", "macOS 安装包的名字")
+    check(AppUpdate.packageName(version: "0.4.1-tolg.1") == "WowType-0.4.1-tolg.1-macos.pkg", "macOS 安装包的名字")
     // 更新内容：只留「## 这一版」那一节（和 Linux 设置的 release_highlights 一样）
-    let notes = "# WowType 0.5.2\n\n## 这一版\n\n### 新功能\n- 自动配对\n  - 套着打\n```\nbrew x\n```\n## 安装\n下载 pkg\n"
+    let notes = "# WowType 0.5.2-tolg.1\n\n## 这一版\n\n### 新功能\n- 自动配对\n  - 套着打\n```\nbrew x\n```\n## 安装\n下载 pkg\n"
     check(AppUpdate.highlights(notes) == "### 新功能\n- 自动配对\n  - 套着打\n```\nbrew x\n```",
           "更新内容只留「这一版」", AppUpdate.highlights(notes))
     check(AppUpdate.highlights("修了一个问题\n") == "修了一个问题", "没有「这一版」时原样")
     check(AppUpdate.notesText(notes) == "**新功能**\n• 自动配对\n  • 套着打\n    brew x",
           "更新内容：标题加粗、列表换成 •、去掉代码块记号", AppUpdate.notesText(notes))
     // Beta 计划：版本号最大的（预发布也算），一样大要正式版；数据的发布（nnlm-…）、草稿不算
+    let dev = "0.7.19-tolg.1.dev.1"
+    let stable = "0.7.19-tolg.1"
+    check(AppUpdate.version(tag: "v0.7.19") == nil && AppUpdate.version(tag: "v0.7.19-tolg.1.dev.0") == nil,
+          "拒绝官方版本及无效个人版")
+    check(AppUpdate.isNewer(stable, than: dev) && !AppUpdate.isNewer(dev, than: stable)
+          && AppUpdate.isNewer("0.7.19-tolg.2.dev.1", than: stable)
+          && AppUpdate.isNewer("0.7.19-tolg.1.dev.10", than: "0.7.19-tolg.1.dev.9")
+          && AppUpdate.isNewer("0.7.20-tolg.1.dev.1", than: "0.7.19-tolg.99"),
+          "先比较官方基线、再比较个人修订和预发布序号")
+    check(AppUpdate.repoPage == "https://github.com/tolg/WowType" &&
+          AppUpdate.webCandidates(latest: "v" + dev, feed: nil).isEmpty, "正式通道不接收开发版")
     typealias L = AppUpdate.Listed
-    check(AppUpdate.pickNewest([L(tag: "v0.4.0"), L(tag: "v0.5.0", prerelease: true),
-                                L(tag: "nnlm-2026.11.17", prerelease: true)]) == 1, "Beta：预发布的 0.5.0 比 0.4.0 新")
-    check(AppUpdate.pickNewest([L(tag: "v0.5.0", prerelease: true), L(tag: "v0.5.0")]) == 1, "Beta：一样大要正式版")
-    check(AppUpdate.pickNewest([L(tag: "v0.4.0"), L(tag: "v0.6.0", draft: true), L(tag: "lm-2026.11.09", prerelease: true)]) == 0,
+    check(AppUpdate.pickNewest([L(tag: "v9.9.9"), L(tag: "v" + dev, prerelease: true)]) == 1,
+          "忽略非 tolg 发布")
+    check(AppUpdate.pickNewest([L(tag: "v0.4.0-tolg.1"), L(tag: "v0.5.0-tolg.1", prerelease: true),
+                                L(tag: "nnlm-2026.11.17", prerelease: true)]) == 1, "Beta：预发布的 0.5.0-tolg.1 比 0.4.0-tolg.1 新")
+    check(AppUpdate.pickNewest([L(tag: "v0.5.0-tolg.1", prerelease: true), L(tag: "v0.5.0-tolg.1")]) == 1, "Beta：一样大要正式版")
+    check(AppUpdate.pickNewest([L(tag: "v0.4.0-tolg.1"), L(tag: "v0.6.0-tolg.1", draft: true), L(tag: "lm-2026.11.09", prerelease: true)]) == 0,
           "Beta：草稿、数据的发布不算")
-    check(AppUpdate.pickNewest([L(tag: "v0.9.9", prerelease: true), L(tag: "v0.10.0")]) == 1, "Beta：按数字段比")
+    check(AppUpdate.pickNewest([L(tag: "v0.9.9-tolg.1", prerelease: true), L(tag: "v0.10.0-tolg.1")]) == 1, "Beta：按数字段比")
     check(AppUpdate.pickNewest([L(tag: "nnlm-2026.11.17", prerelease: true)]) == nil && AppUpdate.pickNewest([]) == nil,
           "Beta：没有合适的")
     // 接口限流时改走网页（和 Linux 的 fetch_latest_web 一样）
-    check(AppUpdate.tag(fromLatestURL: "https://github.com/Gloridust/WowType/releases/tag/v0.6.0") == "v0.6.0"
-          && AppUpdate.tag(fromLatestURL: "https://github.com/Gloridust/WowType/releases") == nil,
+    check(AppUpdate.tag(fromLatestURL: "https://github.com/tolg/WowType/releases/tag/v0.6.0-tolg.1") == "v0.6.0-tolg.1"
+          && AppUpdate.tag(fromLatestURL: "https://github.com/tolg/WowType/releases") == nil,
           "releases/latest 跳到的地址里取 tag")
-    let feed = ["v0.8.0", "v0.7.0", "lm-2026.11.09", "v0.6.0", "v0.7.0"]
-        .map { "<link href=\"https://github.com/Gloridust/WowType/releases/tag/\($0)\"/>" }.joined()
-    check(AppUpdate.webCandidates(latest: "v0.6.0", feed: nil) == ["v0.6.0"], "网页：不开 Beta 只看最新正式版")
-    check(AppUpdate.webCandidates(latest: "v0.6.0", feed: feed) == ["v0.8.0", "v0.7.0", "v0.6.0"],
-          "网页：Beta 按版本号从大到小试，数据的发布不算、重复的去掉", AppUpdate.webCandidates(latest: "v0.6.0", feed: feed).joined(separator: " "))
+    let feed = ["v0.8.0-tolg.1", "v0.7.0-tolg.1", "lm-2026.11.09", "v0.6.0-tolg.1", "v0.7.0-tolg.1"]
+        .map { "<link href=\"https://github.com/tolg/WowType/releases/tag/\($0)\"/>" }.joined()
+    check(AppUpdate.webCandidates(latest: "v0.6.0-tolg.1", feed: nil) == ["v0.6.0-tolg.1"], "网页：不开 Beta 只看最新正式版")
+    check(AppUpdate.webCandidates(latest: "v0.6.0-tolg.1", feed: feed) == ["v0.8.0-tolg.1", "v0.7.0-tolg.1", "v0.6.0-tolg.1"],
+          "网页：Beta 按版本号从大到小试，数据的发布不算、重复的去掉", AppUpdate.webCandidates(latest: "v0.6.0-tolg.1", feed: feed).joined(separator: " "))
     let sha = String(repeating: "a", count: 64)
     check(AppUpdate.highlights("## 这一版要注意\n\n- 甲\n\n## 安装\n\n乙") == "- 甲", "更新说明：发布任务写的「这一版要注意」那一节")
-    check(AppUpdate.assetNames(sums: "\(sha)  WowType-0.6.0-macos.pkg\n\(sha) *wowtype_0.6.0_debian13_amd64.deb\nbad  x\n\(sha)  ../evil\n")
-          == ["WowType-0.6.0-macos.pkg", "wowtype_0.6.0_debian13_amd64.deb"], "SHA256SUMS 里的文件名")
+    check(AppUpdate.assetNames(sums: "\(sha)  WowType-0.6.0-tolg.1-macos.pkg\n\(sha) *wowtype_0.6.0-tolg.1_debian13_amd64.deb\nbad  x\n\(sha)  ../evil\n")
+          == ["WowType-0.6.0-tolg.1-macos.pkg", "wowtype_0.6.0-tolg.1_debian13_amd64.deb"], "SHA256SUMS 里的文件名")
     check(!WowtypeConfig().betaUpdates && WowtypeConfig.parse("BetaUpdates=True\n").betaUpdates, "BetaUpdates 默认关、读得出来")
     check(!WowtypeConfig().typingStats && WowtypeConfig.parse("TypingStats=True\n").typingStats, "TypingStats 默认关、读得出来")
-    check(AppUpdate.isNewer("0.4.1", than: "0.4.0") && AppUpdate.isNewer("0.10.0", than: "0.9.9")
-          && AppUpdate.isNewer("0.4.0.1", than: "0.4.0"), "新版本")
-    check(!AppUpdate.isNewer("0.4.0", than: "0.4.0") && !AppUpdate.isNewer("0.3.12", than: "0.4.0"), "一样的、旧的不算新版本")
-    check(!AppUpdate.isNewer("0.4.1", than: "dev") && !AppUpdate.isRelease("dev") && AppUpdate.isRelease("0.4.0"),
+    check(AppUpdate.isNewer("0.4.1-tolg.1", than: "0.4.0-tolg.1") && AppUpdate.isNewer("0.10.0-tolg.1", than: "0.9.9-tolg.1")
+          && AppUpdate.isNewer("0.4.0-tolg.10", than: "0.4.0-tolg.9"), "新版本")
+    check(!AppUpdate.isNewer("0.4.0-tolg.1", than: "0.4.0-tolg.1") && !AppUpdate.isNewer("0.3.12-tolg.1", than: "0.4.0-tolg.1"), "一样的、旧的不算新版本")
+    check(!AppUpdate.isNewer("0.4.1-tolg.1", than: "dev") && !AppUpdate.isRelease("dev") && AppUpdate.isRelease("0.4.0-tolg.1"),
           "开发版不提示更新")
-    let state = AppUpdate.State(text: "checked=1700000000\nlatest=v0.4.1\n")
-    check(state == AppUpdate.State(checked: 1_700_000_000, latest: "v0.4.1") && AppUpdate.State(text: state.text) == state,
+    let state = AppUpdate.State(text: "checked=1700000000\nlatest=v0.4.1-tolg.1\n")
+    check(state == AppUpdate.State(checked: 1_700_000_000, latest: "v0.4.1-tolg.1") && AppUpdate.State(text: state.text) == state,
           "记的检查状态读写", state.text)
     check(AppUpdate.State(text: "乱写\nchecked=abc\nlatest=../x\n") == AppUpdate.State(), "写坏的检查状态当没查过")
     check(!AppUpdate.due(state, now: 1_700_000_000 + 3600) && AppUpdate.due(state, now: 1_700_000_000 + 86_400)

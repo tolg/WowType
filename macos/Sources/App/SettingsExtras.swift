@@ -226,6 +226,7 @@ final class UpdateModel: ObservableObject {
         checking = true
         error = nil
         let supportDir = self.supportDir
+        installed = nil
         let beta = self.beta()
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let result = Result { try UpdateInstaller.fetchLatest(supportDir: supportDir, beta: beta) }
@@ -235,6 +236,9 @@ final class UpdateModel: ObservableObject {
                 switch result {
                 case .success(let release):
                     self.release = release
+                case .failure(is UpdateInstaller.NoRelease):
+                    self.release = nil
+                    self.installed = beta ? "tolg 暂无可用版本" : "tolg 暂无正式版，开启 Beta 计划可检查预发布版"
                 case .failure(let error as PackError):
                     self.error = "检查更新失败：\(error.description)"
                 case .failure(let error):

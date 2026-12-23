@@ -348,7 +348,7 @@ private struct UpdateGroup: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        PrefGroup("更新", info: "从 GitHub 发布页下载这台 Mac 的安装包（WowType-<版本>-macos.pkg），按同一页的 SHA256SUMS 校验，"
+        PrefGroup("更新", info: "从 tolg/WowType 发布页下载这台 Mac 的安装包（WowType-<版本>-macos.pkg），按同一页的 SHA256SUMS 校验，"
                   + "再交给系统的安装器只装给你自己，不要管理员密码。装的时候输入法和设置窗口会重启一下，装好后设置窗口自动重新打开。\n\n"
                   + "自动检查：输入法每天最多查一次，有新版本时菜单栏的输入法菜单里多一项；打开设置窗口时也查。",
                   links: [("发布页", UpdateInstaller.releasesPage)]) {

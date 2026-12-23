@@ -41,4 +41,10 @@ RUSTUP_TOOLCHAIN=1.99.1 WOWTYPE_MACOS_ARCHS=arm64 macos/build.sh dist/personal-d
 WOWTYPE_DATA_DIR="$(mktemp -d)" dist/personal-dev/WowType.app/Contents/MacOS/WowType --selftest
 ```
 
-核对上表后再推进 personal。上游 CI 对 v 开头的标签有发布逻辑，试用阶段不推送发布标签。
+## macOS 个人版发布
+
+应用显示版本由 core/Cargo.toml 的官方基线和 macos/tolg-version 的修订组成。修订可写 1.dev.1、1.dev.2 或 1。个人修订为 1 至 99，开发序号为 1 至 98。正式版在相同修订的所有开发版之后。升级官方基线时重置修订。系统短版本保留数字基线，构建号由基线、个人修订和开发序号组成，正式版末段为 99。
+
+推送 personal-dev 或 personal 时，tolg macOS 工作流会测试、打包并上传通用安装包作为 CI 产物。普通推送不会创建 Release。应用只检查 [tolg 的发布页](https://github.com/tolg/WowType/releases)。安装包与官方版共用输入法标识及用户数据，更新缓存分开。开启 Beta 计划才接收开发版。词库和模型仍使用官方数据源。Windows 和 Linux 继续使用上游流程。
+
+准备发布时更新 macos/tolg-version 和 macos/tolg-notes.md。运行 macos/tolg-version.sh 确认版本。最后一次提交的完整消息须为 `release(tolg) v<完整版本号>`，例如 `release(tolg) v0.7.19-tolg.1.dev.1`。在 personal-dev 只发预发布版，在 personal 只发正式版。推送后两项检查都通过才按该提交创建标签和 GitHub Release。不要事先手工创建同名标签。发布后可核对 SHA256SUMS 和 RELEASE-NOTES.md。

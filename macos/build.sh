@@ -8,7 +8,7 @@
 # 产物：<输出目录>/WowType.app、WowType-<版本>-macos.pkg（给普通用户双击安装）和 WowType-<版本>-macos.zip
 # （给 macos/install.sh 用）。arm64 + x86_64 通用，ad-hoc 签名，没有 Apple 开发者签名和公证。
 #
-# 环境变量：WOWTYPE_VERSION（默认取 core/Cargo.toml），WOWTYPE_MACOS_ARCHS（默认 "arm64 x86_64"）。
+# 环境变量：WOWTYPE_VERSION（须匹配 macos/tolg-version.sh），WOWTYPE_MACOS_ARCHS（默认 "arm64 x86_64"）。
 # 核心带语音（默认特性）：识别模型是微信输入法的，不随安装包分发，在设置窗口「语音」页从官方 CDN 下载。
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,10 +16,16 @@ cd "$(dirname "$0")/.."
 [[ "$(uname)" == Darwin ]] || { echo "只能在 macOS 上打包" >&2; exit 1; }
 DATA=${1:?用法：macos/build.sh <数据目录> [输出目录]}
 OUT=${2:-dist/macos}
-VERSION=${WOWTYPE_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' core/Cargo.toml | head -1)}
+VERSION=$(macos/tolg-version.sh)
+BASE=$(macos/tolg-version.sh --base)
+BUILD=$(macos/tolg-version.sh --build)
+if [[ -n "${WOWTYPE_VERSION:-}" && "$WOWTYPE_VERSION" != "$VERSION" ]]; then
+  echo "版本号与 macos/tolg-version 不匹配，应为 $VERSION" >&2
+  exit 1
+fi
 ARCHS=${WOWTYPE_MACOS_ARCHS:-arm64 x86_64}
 export MACOSX_DEPLOYMENT_TARGET=12.0
-TARGET_DIR=target/macos
+TARGET_DIR=${WOWTYPE_MACOS_TARGET_DIR:-target/macos}
 
 for f in lexicon.tsv english.txt wubi86.tsv WUBI-LICENSE WUBI-AUTHORS WUBI-SOURCE.txt; do
   [[ -f "$DATA/$f" ]] || { echo "数据目录里没有 $f" >&2; exit 1; }
@@ -34,7 +40,7 @@ for arch in $ARCHS; do
     x86_64) rust=x86_64-apple-darwin ;;
     *) echo "不认识的架构 $arch" >&2; exit 1 ;;
   esac
-  cargo build --release --locked -q -p wowtype-core --target "$rust" --target-dir "$TARGET_DIR"
+  cargo build --lib --release --locked -q -p wowtype-core --target "$rust" --target-dir "$TARGET_DIR"
   swiftc -O -target "$arch-apple-macos$MACOSX_DEPLOYMENT_TARGET" -module-name WowType -I macos/CWowtype \
     macos/Sources/Shared/*.swift macos/Sources/App/*.swift \
     "$TARGET_DIR/$rust/release/libwowtype_core.a" \
@@ -48,7 +54,7 @@ app="$OUT/WowType.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create "${bins[@]}" -output "$app/Contents/MacOS/WowType"
-sed "s/@VERSION@/$VERSION/g" macos/Resources/Info.plist > "$app/Contents/Info.plist"
+sed "s/@VERSION@/$VERSION/g;s/@BASE@/$BASE/g;s/@BUILD@/$BUILD/g" macos/Resources/Info.plist > "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 printf 'APPL????' > "$app/Contents/PkgInfo"
 
@@ -118,10 +124,10 @@ pkgbuild --analyze --root "$pkgroot" "$work/component.plist" >/dev/null
 plutil -replace 0.BundleIsRelocatable -bool NO "$work/component.plist"
 plutil -replace 0.BundleIsVersionChecked -bool NO "$work/component.plist"
 pkgbuild --quiet --root "$pkgroot" --component-plist "$work/component.plist" \
-  --identifier io.github.gloridust.inputmethod.WowType.pkg --version "$VERSION" \
+  --identifier io.github.gloridust.inputmethod.WowType.pkg --version "$BUILD" \
   --install-location "/Library/Input Methods" --scripts macos/pkg/scripts \
   "$work/WowType-component.pkg"
-sed "s/@VERSION@/$VERSION/g" macos/pkg/distribution.xml > "$work/distribution.xml"
+sed "s/@VERSION@/$VERSION/g;s/@BASE@/$BASE/g;s/@BUILD@/$BUILD/g" macos/pkg/distribution.xml > "$work/distribution.xml"
 pkg="$OUT/WowType-$VERSION-macos.pkg"
 rm -f "$pkg"
 productbuild --quiet --distribution "$work/distribution.xml" --package-path "$work" \

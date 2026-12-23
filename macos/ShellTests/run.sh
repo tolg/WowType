@@ -19,7 +19,7 @@ done
 TARGET_DIR=${WOWTYPE_MACOS_TARGET_DIR:-target/macos-novoice}
 OUT=$TARGET_DIR/shell-tests
 mkdir -p "$OUT"
-cargo build --release -q -p wowtype-core --no-default-features --target-dir "$TARGET_DIR"
+cargo build --locked --lib --release -q -p wowtype-core --no-default-features --target-dir "$TARGET_DIR"
 
 app_sources=()
 for f in macos/Sources/App/*.swift; do

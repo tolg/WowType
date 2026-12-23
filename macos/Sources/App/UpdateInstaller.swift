@@ -4,20 +4,21 @@
 //
 // 只在设置窗口进程里下载、安装，输入法进程只查有没有新版（AppState.checkUpdateIfDue）。
 // pkg 的 preinstall 会停掉所有 WowType 进程（设置窗口也是 WowType），所以 installer 由一个脱离出去的 sh 跑：
-// 装完把退出码写进数据目录的 update/result，删掉 pkg；设置窗口被停掉了就重新打开它，新窗口读 result 显示结果。
+// 装完把退出码写进数据目录的 update-tolg/result，删掉 pkg；设置窗口被停掉了就重新打开它，新窗口读 result 显示结果。
 // postinstall 照常登记、打开、切到 WowType。
 
 import Foundation
 
 enum UpdateInstaller {
+    struct NoRelease: Error {}
     /// 上次查的时间和那时最新的 tag（AppUpdate.State）：输入法和设置窗口共用
     static func stateFile(in supportDir: URL) -> URL {
-        supportDir.appendingPathComponent("update-state")
+        supportDir.appendingPathComponent("update-state-tolg")
     }
 
     /// 下载的安装包、installer 的输出和结果放这里
     static func folder(in supportDir: URL) -> URL {
-        supportDir.appendingPathComponent("update", isDirectory: true)
+        supportDir.appendingPathComponent("update-tolg", isDirectory: true)
     }
 
     static func resultFile(in supportDir: URL) -> URL {
@@ -48,7 +49,14 @@ enum UpdateInstaller {
     /// 问 GitHub 最新正式版（beta：Beta 计划开着，预发布也算），查到了记进 update-state（输入法菜单、下一次检查用）。
     /// 会等网络，在后台线程上调。
     static func fetchLatest(supportDir: URL, beta: Bool = false) throws -> LexiconPackInstaller.Release {
-        let release = try beta ? LexiconPackInstaller.fetchNewest() : LexiconPackInstaller.fetchLatest()
+        let release: LexiconPackInstaller.Release
+        do {
+            release = try LexiconPackInstaller.fetchApp(beta: beta)
+        } catch is NoRelease {
+            // 首个正式版之前，未开启 Beta 的用户也只需每天自动检查一次。
+            writeState(AppUpdate.State(checked: Int64(Date().timeIntervalSince1970)), supportDir: supportDir)
+            throw NoRelease()
+        }
         guard AppUpdate.version(tag: release.tag) != nil else {
             throw PackError("发布页上的版本号看不懂：\(release.tag)")
         }
@@ -57,7 +65,7 @@ enum UpdateInstaller {
         return release
     }
 
-    /// 下载这个版本的 macOS 安装包，按同一页的 SHA256SUMS 校验，返回下好的 pkg（数据目录的 update/ 里；
+    /// 下载这个版本的 macOS 安装包，按同一页的 SHA256SUMS 校验，返回下好的 pkg（数据目录的 update-tolg/ 里；
     /// 断了再点接着下）。校验不过删掉、抛错。在后台线程上调。
     static func download(_ release: LexiconPackInstaller.Release, supportDir: URL, control: DownloadControl,
                          progress: @escaping (Int64, Int64) -> Void) throws -> URL {
@@ -85,7 +93,7 @@ enum UpdateInstaller {
         return dest
     }
 
-    /// 交给系统的 installer 装，马上返回（装完由脱离出去的 sh 写 update/result）。
+    /// 交给系统的 installer 装，马上返回（装完由脱离出去的 sh 写 update-tolg/result）。
     static func launchInstaller(pkg: URL, supportDir: URL) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: folder(in: supportDir), withIntermediateDirectories: true)
@@ -116,7 +124,7 @@ enum UpdateInstaller {
         try process.run()
     }
 
-    /// 装完的结果：update/result 在就读出来并删掉；还没装完、没在装是 nil。
+    /// 装完的结果：update-tolg/result 在就读出来并删掉；还没装完、没在装是 nil。
     static func takeResult(supportDir: URL) -> (ok: Bool, detail: String)? {
         let path = resultFile(in: supportDir).path
         guard let text = readText(path) else { return nil }

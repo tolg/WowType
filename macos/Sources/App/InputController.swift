@@ -568,7 +568,7 @@ extension WowTypeInputController: TextClient {
     }
 }
 
-let appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "dev"
+let appVersion = (Bundle.main.object(forInfoDictionaryKey: "WowTypeVersion") as? String) ?? "dev"
 
 // MARK: 语音输入
 

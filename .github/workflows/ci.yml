@@ -9,7 +9,7 @@ name: CI
 on:
   push:
     branches: [main, pre-release]
-    tags: ["v*"]
+    tags: ["v*", "!v*-tolg.*"]
     paths-ignore:
       - "**.md"
       - "docs/**"
