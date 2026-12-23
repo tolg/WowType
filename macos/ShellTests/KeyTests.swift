@@ -3,6 +3,16 @@
 import AppKit
 import Carbon
 
+// 毛玻璃背景和候选视图是同一个容器里的兄弟视图。
+private var candidateView: CandidateView? {
+    for window in NSApp.windows {
+        if let view = window.contentView?.subviews.first(where: { $0 is CandidateView }) as? CandidateView {
+            return view
+        }
+    }
+    return nil
+}
+
 func runKeyTests() {
     do {
         let (c, f) = session()
@@ -13,7 +23,7 @@ func runKeyTests() {
         check(texts.first == "你好", "候选框第一个是你好", "\(texts)")
         check(f.lineRectRequests > 0, "画候选框前问了输入框光标在哪")
         // 假输入框说光标这一行在 (200, 600)，高 18：候选框在它下面 4 点，第一个序号对着编辑区第一个字母
-        let window = NSApp.windows.first { $0.contentView is CandidateView }
+        let window = candidateView?.window
         check(window?.frame.maxY == 596 && window?.frame.minX == 200 - CandidateLayout.inset.width - CandidateLayout.cellPadding.width
               && window?.isVisible == false,
               "候选框摆在光标这一行下面（没上屏）", "\(String(describing: window?.frame))")
@@ -353,7 +363,7 @@ func runKeyTests() {
             check(first.frame.maxY == layout.size.height - CandidateLayout.inset.height
                   && arrows.next.maxY < last.frame.minY && arrows.prev.maxX == arrows.next.minX,
                   "光标上方竖排：翻页按钮在候选上方，左侧上一页、右侧下一页")
-            let window = NSApp.windows.first { $0.contentView is CandidateView }
+            let window = candidateView?.window
             check(window?.frame.minY == f.caretLine.maxY + 4, "倒序候选面板贴着光标上方")
         } else {
             check(false, "光标上方竖排有候选和翻页按钮")
@@ -370,7 +380,7 @@ func runKeyTests() {
         check(page.count > 1 && f.inserted.last == page[1], "倒序时数字 2 仍选第 2 个候选")
 
         type(c, "shi")
-        if let view = NSApp.windows.compactMap({ $0.contentView as? CandidateView }).first {
+        if let view = candidateView {
             func click(_ frame: NSRect) {
                 let point = view.convert(NSPoint(x: frame.midX, y: frame.midY), to: nil)
                 guard let event = NSEvent.mouseEvent(with: .leftMouseUp, location: point, modifierFlags: [],
